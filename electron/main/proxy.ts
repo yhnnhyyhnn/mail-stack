@@ -24,8 +24,6 @@ const PROVIDER_SITES: Record<ProviderId, string> = {
   sbmlai: 'https://sbmlai.de5.net/open_api/settings',
   linshiyouxiang: 'https://www.linshiyouxiang.net/get-domains',
   mailtm: 'https://api.mail.tm/domains',
-  guerrilla: 'https://api.guerrillamail.com/ajax.php?f=get_email_address',
-  tempmailplus: 'https://tempmail.plus/',
   tempmailio: 'https://api.internal.temp-mail.io/api/v3/domains'
 }
 

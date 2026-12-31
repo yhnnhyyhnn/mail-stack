@@ -47,7 +47,7 @@ export async function checkAccount(account: Account): Promise<MailRow[]> {
       read: false
     }
     fresh.push(row)
-    // 列表接口拿不到全文的站点（mail.tm/Guerrilla），对新邮件取一次详情做深度提取
+    // 列表接口拿不到全文的站点（mail.tm），对新邮件取一次详情做深度提取
     if (provider.getMail && (!code || !link)) {
       try {
         const d = await provider.getMail(account.credential, s.remoteId)

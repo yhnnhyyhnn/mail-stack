@@ -4,8 +4,6 @@ export type ProviderId =
   | 'sbmlai'
   | 'linshiyouxiang'
   | 'mailtm'
-  | 'guerrilla'
-  | 'tempmailplus'
   | 'tempmailio'
 
 export interface ProviderMeta {

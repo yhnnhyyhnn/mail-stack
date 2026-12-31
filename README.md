@@ -20,8 +20,6 @@
 | Cloudflare 临时邮件 (sbmlai.de5.net) | 开源 cloudflare_temp_email 官方 API | ❌ 国内直连 | ✅（需站点发件余额） | 免人机验证、自定义前缀、邮箱长期有效、可删邮件/邮箱 |
 | 临时邮箱 (linshiyouxiang.net) | 逆向网页接口 | ⚠️ 部分网络需要 | ❌ | 免费8域名+VIP域名7个、Gmail别名、24h网页记忆；客户端保存 (邮箱, mailCode) 凭证可长期收信；带 Cloudflare 防护（已用真实浏览器网络栈通过） |
 | mail.tm | 官方 REST API | ⚠️ 国内可能不稳 | ❌ | 文档齐全、JWT、限流8QPS、随机密码由客户端保管 |
-| Guerrilla Mail | 官方 ajax API | ⚠️ 国内可能不稳 | ❌ | 老牌稳定；sid_token 会话过期后自动重建找回邮箱；邮件保留约1小时，适合即时验证码 |
-| tempmail.plus | 逆向 API（实验性） | ⚠️ 国内可能不稳 | ❌ | 8域名、按地址直接收信（无需注册请求）、有效期10分钟~7天 |
 | temp-mail.io | 逆向 API（实验性） | ⚠️ 国内可能不稳 | ❌ | 7公共域名、地址即凭证 |
 
 > 排除的站点：1secmail（2024 停服）、mail.gw（拒连）、24mail.chacuo.net（证书过期）

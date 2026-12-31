@@ -126,10 +126,7 @@ async function runSmokeTests(): Promise<void> {
     : ''
   if (debugProvider) {
     const { pFetch, pJson } = await import('./providers/http')
-    const url =
-      debugProvider === 'guerrilla'
-        ? 'https://api.guerrillamail.com/ajax.php?f=get_email_address&lang=en'
-        : 'https://example.com/'
+    const url = 'https://example.com/'
     const out: Record<string, unknown> = {}
     // 模拟 pJson 在 GET 上附加 Content-Type 的行为
     try {
@@ -170,10 +167,10 @@ async function runSmokeTests(): Promise<void> {
     const { checkAccount } = await import('./poller')
     const out: Record<string, unknown> = {}
     try {
-      // 1. 创建 guerrilla 账号（有保证的欢迎邮件）并入库
-      const p = getProvider('guerrilla')
+      // 1. 创建 mail.tm 账号并入库
+      const p = getProvider('mailtm')
       const created = await p.createAddress({ domain: '' })
-      const acc = insertAccount('guerrilla', created.address, created.credential, 'e2e测试')
+      const acc = insertAccount('mailtm', created.address, created.credential, 'e2e测试')
       out.created = created.address
       // 2. 走完整轮询检查管线（provider→mapMail→insertMailIfNew→未读计数）
       const fresh = await checkAccount(acc)

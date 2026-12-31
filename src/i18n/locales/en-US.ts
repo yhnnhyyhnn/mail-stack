@@ -106,7 +106,7 @@ export default {
   },
   compose: {
     title: 'Compose',
-    alert: 'Send-capable sites: Cloudflare Temp Mail (sbmlai.de5.net, needs site balance) and tempmail.plus (attachments supported, 50MB total limit). Multiple recipients are sent one by one; sbmlai does not support attachments (site has attachment storage disabled).',
+    alert: 'Send-capable sites: Cloudflare Temp Mail (sbmlai.de5.net, needs site balance). Multiple recipients are sent one by one; attachments are not supported (site has attachment storage disabled).',
     from: 'From',
     noSendable: 'No send-capable mailbox. Create one on the sbmlai site in "Batch Create" first',
     to: 'To',
@@ -229,25 +229,6 @@ export default {
         'Official free REST API, well documented (docs.mail.tm)',
         'JWT auth; accounts created with random passwords kept by the client',
         'Rate limit 8 req/s; batch creation is throttled',
-        'International site; may be unstable on some networks (proxy configurable)'
-      ]
-    },
-    guerrilla: {
-      name: 'Guerrilla Mail',
-      notes: [
-        'Long-standing service with an official ajax API',
-        'sid_token session expires after ~1 hour idle; the client rebuilds sessions automatically',
-        'Mails are kept for about 1 hour — ideal for instant verification codes',
-        'International site; may be unstable on some networks (proxy configurable)',
-        'Sending not supported'
-      ]
-    },
-    tempmailplus: {
-      name: 'tempmail.plus',
-      notes: [
-        '8 domains; inboxes are addressed directly (no registration call)',
-        'Mailbox lifetime 10 minutes ~ 7 days (selectable on the website)',
-        '⚠️ Reverse-engineered API (experimental); may break if the site changes',
         'International site; may be unstable on some networks (proxy configurable)'
       ]
     },
