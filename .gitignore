@@ -1,0 +1,11 @@
+node_modules/
+out/
+release/
+dist/
+*.log
+.DS_Store
+
+# 本地缓存与工具目录
+.npm-cache/
+.zcode/
+.workbuddy/
