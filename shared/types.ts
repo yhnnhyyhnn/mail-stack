@@ -98,13 +98,23 @@ export interface MailRow {
   read: boolean
 }
 
+/** 批量创建邮箱时的用户名（local-part）生成模式 */
+export type UsernameMode = 'random' | 'sequence' | 'template'
+
+/** 用户名生成策略参数（策略实现见 shared/username.ts） */
+export interface UsernameSpec {
+  mode: UsernameMode
+  /** sequence 模式：固定前缀；count>1 时自动追加从 1 开始的序号 */
+  prefix?: string
+  /** template 模式：模板，支持 {n} {n:3} {rand:6} {alpha:4} {num:4} {hex:6} {date} {time} */
+  template?: string
+}
+
 export interface BatchCreateRequest {
   provider: ProviderId
   domain: string
   count: number
-  /** custom 时使用 customPrefix + 序号 */
-  prefixMode: 'random' | 'custom'
-  customPrefix?: string
+  username: UsernameSpec
   label?: string
 }
 

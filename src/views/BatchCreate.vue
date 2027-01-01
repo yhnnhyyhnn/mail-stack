@@ -50,17 +50,47 @@
         </el-form-item>
 
         <el-form-item :label="t('batch.prefix')">
-          <el-radio-group v-model="form.prefixMode" :disabled="!currentMeta?.supportsPrefix">
-            <el-radio value="random">{{ t('batch.random') }}</el-radio>
-            <el-radio value="custom">{{ t('batch.custom') }}</el-radio>
+          <el-radio-group v-model="form.mode" :disabled="!currentMeta?.supportsPrefix">
+            <el-radio value="random">{{ t('batch.modeRandom') }}</el-radio>
+            <el-radio value="sequence">{{ t('batch.modeSequence') }}</el-radio>
+            <el-radio value="template">{{ t('batch.modeTemplate') }}</el-radio>
           </el-radio-group>
           <div v-if="!currentMeta?.supportsPrefix" style="font-size: 12px; color: var(--text-muted); width: 100%">
             {{ t('batch.prefixLocked') }}
           </div>
         </el-form-item>
-        <el-form-item v-if="form.prefixMode === 'custom' && currentMeta?.supportsPrefix" :label="t('batch.customPrefix')">
-          <el-input v-model="form.customPrefix" :placeholder="t('batch.customPrefixPh')" />
+        <el-form-item v-if="currentMeta?.supportsPrefix && form.mode === 'sequence'" :label="t('batch.customPrefix')">
+          <el-input v-model="form.prefix" :placeholder="t('batch.customPrefixPh')" />
         </el-form-item>
+        <template v-if="currentMeta?.supportsPrefix && form.mode === 'template'">
+          <el-form-item :label="t('batch.template')">
+            <el-input v-model="form.template" placeholder="shop_{alpha:4}{n:3}" maxlength="80" />
+            <div style="width: 100%; margin-top: 6px">
+              <div style="font-size: 12px; color: var(--text-muted)">{{ t('batch.templateHint') }}</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
+                <code
+                  v-for="v in templateVars"
+                  :key="v.token"
+                  :title="v.desc"
+                  style="font-size: 12px; padding: 1px 6px; border-radius: 4px; background: rgba(127, 127, 127, 0.14)"
+                  >{{ v.token }}</code
+                >
+              </div>
+            </div>
+          </el-form-item>
+          <el-form-item :label="t('batch.preview')">
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+              <template v-if="preview.names.length">
+                <span v-for="(name, i) in preview.names" :key="i" class="addr-chip">{{ name }}</span>
+                <span v-if="form.count > preview.names.length" style="color: var(--text-muted)">
+                  {{ t('batch.previewMore', { n: form.count - preview.names.length }) }}
+                </span>
+              </template>
+              <span v-else-if="preview.error" style="color: #f56c6c; font-size: 12px">{{ preview.error }}</span>
+              <span v-else style="color: var(--text-muted)">{{ t('batch.previewEmpty') }}</span>
+            </div>
+          </el-form-item>
+        </template>
 
         <el-form-item :label="t('batch.count')">
           <el-input-number v-model="form.count" :min="1" :max="50" />
@@ -113,18 +143,36 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../stores/app'
 import { friendlyError } from '../utils/errors'
-import type { BatchCreateItem, DomainInfo } from '@shared/types'
+import type { BatchCreateItem, DomainInfo, UsernameSpec } from '@shared/types'
+import {
+  USERNAME_TEMPLATE_VARS,
+  generateLocalPart,
+  validateUsernameSpec,
+  type UsernameErrorCode
+} from '@shared/username'
 
 const store = useAppStore()
 const { t, tm } = useI18n()
 const form = reactive({
   provider: 'sbmlai' as string,
   domain: '',
-  prefixMode: 'random' as 'random' | 'custom',
-  customPrefix: '',
+  mode: 'random' as UsernameSpec['mode'],
+  prefix: '',
+  template: '',
   count: 1,
   label: ''
 })
+const templateVars = USERNAME_TEMPLATE_VARS
+const ERROR_KEYS: Record<UsernameErrorCode, string> = {
+  emptyPrefix: 'batch.errEmptyPrefix',
+  invalidChar: 'batch.errInvalidChar',
+  emptyTemplate: 'batch.errEmptyTemplate',
+  invalidTemplate: 'batch.errInvalidTemplate',
+  unknownVariable: 'batch.errUnknownVariable',
+  invalidVariableArg: 'batch.errInvalidVariableArg',
+  needsDynamicVariable: 'batch.errNeedsDynamicVariable',
+  tooLong: 'batch.errTooLong'
+}
 const domains = ref<DomainInfo[]>([])
 const loadingDomains = ref(false)
 const domainError = ref('')
@@ -134,6 +182,29 @@ const results = ref<BatchCreateItem[]>([])
 const currentMeta = computed(() => store.providerMap[form.provider])
 const successCount = computed(() => results.value.filter((r) => r.ok).length)
 const friendlyMsg = computed(() => friendlyError(domainError.value, (k) => t(k)))
+
+const usernameSpec = computed<UsernameSpec>(() => ({
+  mode: form.mode,
+  prefix: form.mode === 'sequence' ? form.prefix : undefined,
+  template: form.mode === 'template' ? form.template : undefined
+}))
+
+/** 模板/前缀模式的实时预览（前 3 个） */
+const preview = computed<{ names: string[]; error: string }>(() => {
+  if (!currentMeta.value?.supportsPrefix || form.mode === 'random') return { names: [], error: '' }
+  const spec = usernameSpec.value
+  const err = validateUsernameSpec(spec, form.count)
+  if (err) {
+    return { names: [], error: t(ERROR_KEYS[err.code], { detail: err.detail ?? '' }) }
+  }
+  const n = Math.min(Math.max(1, form.count), 3)
+  const names: string[] = []
+  for (let i = 1; i <= n; i++) {
+    const local = generateLocalPart(spec, i, form.count)
+    if (local) names.push(`${local}@${form.domain || '…'}`)
+  }
+  return { names, error: '' }
+})
 
 function providerName(id: string): string {
   return t(`providers.${id}.name`)
@@ -184,6 +255,14 @@ async function create(): Promise<void> {
     ElMessage.warning(t('batch.domainSelectFirst'))
     return
   }
+  const spec = usernameSpec.value
+  if (currentMeta.value?.supportsPrefix) {
+    const err = validateUsernameSpec(spec, form.count)
+    if (err) {
+      ElMessage.warning(t(ERROR_KEYS[err.code], { detail: err.detail ?? '' }))
+      return
+    }
+  }
   creating.value = true
   results.value = []
   try {
@@ -191,8 +270,7 @@ async function create(): Promise<void> {
       provider: form.provider as never,
       domain: form.domain,
       count: form.count,
-      prefixMode: form.prefixMode,
-      customPrefix: form.customPrefix || undefined,
+      username: spec,
       label: form.label || undefined
     })
     await store.refreshAccounts()

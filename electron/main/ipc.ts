@@ -25,6 +25,11 @@ import {
   getMailRaw
 } from './db/repo'
 import { getProvider, listProviderMetas } from './providers/registry'
+import {
+  describeUsernameError,
+  generateLocalPart,
+  validateUsernameSpec
+} from '@shared/username'
 import { checkAccount, pollRound, triggerPollNow, startPoller, stopPoller } from './poller'
 import { refreshBadge } from './notify'
 import { testProviderProxy, updateSettings } from './proxy'
@@ -41,11 +46,20 @@ export function registerIpc(): void {
 
   ipcMain.handle('accounts:createBatch', async (_e, req: BatchCreateRequest): Promise<BatchCreateItem[]> => {
     const provider = getProvider(req.provider)
+    // 支持自定义前缀的站点才应用生成策略；其余站点由站点自己分配用户名
+    const useSpec = provider.meta.supportsPrefix
+    const spec = req.username
+    if (useSpec) {
+      // 先整体校验策略参数，参数非法直接失败（避免生成一半才报错）
+      const specErr = validateUsernameSpec(spec, req.count)
+      if (specErr) throw new Error(describeUsernameError(specErr))
+    }
     const results: BatchCreateItem[] = []
     for (let i = 0; i < req.count; i++) {
       let prefix: string | undefined
-      if (req.prefixMode === 'custom' && req.customPrefix) {
-        prefix = req.count > 1 ? `${req.customPrefix}${i + 1}` : req.customPrefix
+      if (useSpec) {
+        // null = 随机模式，交由站点自身随机规则生成
+        prefix = generateLocalPart(spec, i + 1, req.count) ?? undefined
       }
       try {
         const created = await provider.createAddress({ domain: req.domain, prefix })

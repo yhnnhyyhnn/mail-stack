@@ -5,6 +5,11 @@ import { resolve } from 'node:path'
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
+    resolve: {
+      alias: {
+        '@shared': resolve(__dirname, 'shared')
+      }
+    },
     build: {
       rollupOptions: {
         input: { index: resolve(__dirname, 'electron/main/index.ts') }
