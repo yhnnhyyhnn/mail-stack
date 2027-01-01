@@ -60,6 +60,7 @@ export default {
     preview: 'プレビュー',
     previewMore: '…ほか計 {n} 件',
     previewEmpty: 'テンプレートを入力するとリアルタイム表示',
+    editDefaults: '設定で既定ルールを変更',
     count: '数量',
     label: 'メモ',
     labelPh: '任意。例：XXサイト登録用',
@@ -203,7 +204,10 @@ export default {
     proxyFail: '接続不可：{err} ({ms}ms)',
     exported: 'エクスポートしました',
     importSuccess: '{ok} 件インポート、{skip} 件スキップ',
-    importFailed: 'インポート失敗：{msg}'
+    importFailed: 'インポート失敗：{msg}',
+    defaultUsername: '既定のユーザー名生成ルール',
+    defaultUsernameHint: '一括作成ページでメールボックスを作る際に既定値として反映されます（ページ上で一時変更可能）。',
+    defaultUsernameReset: 'ランダムに戻す'
   },
   error: {
     timeout: '接続タイムアウト。このサイトにはプロキシが必要な場合があります',

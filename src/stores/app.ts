@@ -11,7 +11,8 @@ export const useAppStore = defineStore('app', () => {
     proxy: {},
     locale: 'zh-CN',
     theme: 'system',
-    accent: 'blue'
+    accent: 'blue',
+    defaultUsername: { mode: 'random' }
   })
   const loaded = ref(false)
 

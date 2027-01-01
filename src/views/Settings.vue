@@ -91,17 +91,59 @@
             </el-form-item>
           </el-form>
         </el-card>
+
+        <el-card shadow="never" style="margin-top: 14px">
+          <template #header>{{ t('settings.defaultUsername') }}</template>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px">
+            {{ t('settings.defaultUsernameHint') }}
+          </div>
+          <el-radio-group v-model="unameMode" @change="saveUsername">
+            <el-radio value="random">{{ t('batch.modeRandom') }}</el-radio>
+            <el-radio value="sequence">{{ t('batch.modeSequence') }}</el-radio>
+            <el-radio value="template">{{ t('batch.modeTemplate') }}</el-radio>
+          </el-radio-group>
+          <el-form label-width="auto" style="margin-top: 10px">
+            <el-form-item v-if="unameMode === 'sequence'" :label="t('batch.customPrefix')">
+              <el-input v-model="unamePrefix" :placeholder="t('batch.customPrefixPh')" @change="saveUsername" />
+            </el-form-item>
+            <el-form-item v-if="unameMode === 'template'" :label="t('batch.template')">
+              <el-input v-model="unameTemplate" placeholder="shop_{alpha:4}{n:3}" maxlength="80" @change="saveUsername" />
+              <div style="width: 100%; margin-top: 6px">
+                <div style="font-size: 12px; color: var(--text-muted)">{{ t('batch.templateHint') }}</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
+                  <code
+                    v-for="v in templateVars"
+                    :key="v.token"
+                    :title="v.desc"
+                    style="font-size: 12px; padding: 1px 6px; border-radius: 4px; background: rgba(127, 127, 127, 0.14)"
+                    >{{ v.token }}</code
+                  >
+                </div>
+              </div>
+            </el-form-item>
+          </el-form>
+          <div v-if="unameError" style="color: #f56c6c; font-size: 12px; margin-bottom: 6px">
+            {{ unameError }}
+          </div>
+          <div style="text-align: right">
+            <el-button size="small" link type="primary" @click="resetUsername">
+              {{ t('settings.defaultUsernameReset') }}
+            </el-button>
+          </div>
+        </el-card>
       </el-col>
     </el-row>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../stores/app'
-import type { AccentId, ProviderId, ThemeMode } from '@shared/types'
+import type { AccentId, ProviderId, ThemeMode, UsernameSpec } from '@shared/types'
+import { USERNAME_TEMPLATE_VARS, validateUsernameSpec } from '@shared/username'
+import { usernameErrorKey } from '../utils/username'
 import { LOCALE_OPTIONS } from '../i18n'
 import { ACCENTS, THEME_MODES } from '../composables/theme'
 
@@ -116,6 +158,18 @@ const accentSel = ref<AccentId>('blue')
 const proxyMap = reactive<Record<string, string>>({})
 const testing = ref<string | null>(null)
 
+// 默认用户名生成策略（批量注册页默认带入）
+const unameMode = ref<UsernameSpec['mode']>('random')
+const unamePrefix = ref('')
+const unameTemplate = ref('')
+const unameError = ref('')
+const templateVars = USERNAME_TEMPLATE_VARS
+const unameSpec = computed<UsernameSpec>(() => ({
+  mode: unameMode.value,
+  prefix: unameMode.value === 'sequence' ? unamePrefix.value : undefined,
+  template: unameMode.value === 'template' ? unameTemplate.value : undefined
+}))
+
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(async () => {
@@ -128,7 +182,30 @@ onMounted(async () => {
   for (const p of store.providers) {
     proxyMap[p.id] = store.settings.proxy?.[p.id] ?? ''
   }
+  const def = store.settings.defaultUsername ?? { mode: 'random' }
+  unameMode.value = def.mode
+  unamePrefix.value = def.prefix ?? ''
+  unameTemplate.value = def.template ?? ''
 })
+
+/** 保存默认用户名策略：按批量场景（≥2 个）校验，保证默认值可直接用于批量注册 */
+async function saveUsername(): Promise<void> {
+  unameError.value = ''
+  const err = validateUsernameSpec(unameSpec.value, 2)
+  if (err) {
+    unameError.value = t(usernameErrorKey(err.code), { detail: err.detail ?? '' })
+    return
+  }
+  await store.saveSettings({ defaultUsername: unameSpec.value })
+}
+
+async function resetUsername(): Promise<void> {
+  unameMode.value = 'random'
+  unamePrefix.value = ''
+  unameTemplate.value = ''
+  unameError.value = ''
+  await store.saveSettings({ defaultUsername: { mode: 'random' } })
+}
 
 function providerName(id: string): string {
   return t(`providers.${id}.name`)

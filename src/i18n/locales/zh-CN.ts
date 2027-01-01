@@ -60,6 +60,7 @@ export default {
     preview: '预览',
     previewMore: '…等共 {n} 个',
     previewEmpty: '填写模板后实时预览',
+    editDefaults: '在设置中修改默认策略',
     count: '数量',
     label: '备注',
     labelPh: '可选，例如：xx网站注册用',
@@ -203,7 +204,10 @@ export default {
     proxyFail: '不通：{err} ({ms}ms)',
     exported: '已导出',
     importSuccess: '导入成功 {ok} 个，跳过 {skip} 个',
-    importFailed: '导入失败：{msg}'
+    importFailed: '导入失败：{msg}',
+    defaultUsername: '默认用户名生成策略',
+    defaultUsernameHint: '批量注册页创建邮箱时默认带入此策略与参数（页面上仍可临时修改）。',
+    defaultUsernameReset: '恢复为随机'
   },
   error: {
     timeout: '连接超时，该站点可能需要代理才能访问',

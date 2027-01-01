@@ -158,6 +158,8 @@ export interface AppSettings {
   theme: ThemeMode
   /** 主题色 */
   accent: AccentId
+  /** 默认用户名生成策略（批量注册页默认带入，可临时修改） */
+  defaultUsername: UsernameSpec
 }
 
 export interface PollStatus {

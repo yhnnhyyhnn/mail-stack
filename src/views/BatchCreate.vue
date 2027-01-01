@@ -58,6 +58,11 @@
           <div v-if="!currentMeta?.supportsPrefix" style="font-size: 12px; color: var(--text-muted); width: 100%">
             {{ t('batch.prefixLocked') }}
           </div>
+          <div v-else style="width: 100%; margin-top: 2px">
+            <el-button link type="primary" size="small" @click="$router.push('/settings')">
+              {{ t('batch.editDefaults') }}
+            </el-button>
+          </div>
         </el-form-item>
         <el-form-item v-if="currentMeta?.supportsPrefix && form.mode === 'sequence'" :label="t('batch.customPrefix')">
           <el-input v-model="form.prefix" :placeholder="t('batch.customPrefixPh')" />
@@ -143,13 +148,9 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { useAppStore } from '../stores/app'
 import { friendlyError } from '../utils/errors'
+import { usernameErrorKey } from '../utils/username'
 import type { BatchCreateItem, DomainInfo, UsernameSpec } from '@shared/types'
-import {
-  USERNAME_TEMPLATE_VARS,
-  generateLocalPart,
-  validateUsernameSpec,
-  type UsernameErrorCode
-} from '@shared/username'
+import { USERNAME_TEMPLATE_VARS, generateLocalPart, validateUsernameSpec } from '@shared/username'
 
 const store = useAppStore()
 const { t, tm } = useI18n()
@@ -163,16 +164,6 @@ const form = reactive({
   label: ''
 })
 const templateVars = USERNAME_TEMPLATE_VARS
-const ERROR_KEYS: Record<UsernameErrorCode, string> = {
-  emptyPrefix: 'batch.errEmptyPrefix',
-  invalidChar: 'batch.errInvalidChar',
-  emptyTemplate: 'batch.errEmptyTemplate',
-  invalidTemplate: 'batch.errInvalidTemplate',
-  unknownVariable: 'batch.errUnknownVariable',
-  invalidVariableArg: 'batch.errInvalidVariableArg',
-  needsDynamicVariable: 'batch.errNeedsDynamicVariable',
-  tooLong: 'batch.errTooLong'
-}
 const domains = ref<DomainInfo[]>([])
 const loadingDomains = ref(false)
 const domainError = ref('')
@@ -195,7 +186,7 @@ const preview = computed<{ names: string[]; error: string }>(() => {
   const spec = usernameSpec.value
   const err = validateUsernameSpec(spec, form.count)
   if (err) {
-    return { names: [], error: t(ERROR_KEYS[err.code], { detail: err.detail ?? '' }) }
+    return { names: [], error: t(usernameErrorKey(err.code), { detail: err.detail ?? '' }) }
   }
   const n = Math.min(Math.max(1, form.count), 3)
   const names: string[] = []
@@ -228,6 +219,13 @@ onMounted(async () => {
   if (store.providers.length && !store.providerMap[form.provider]) {
     form.provider = store.providers[0].id
   }
+  // 带入设置页配置的默认用户名生成策略（本页仍可临时改动，不回写设置）
+  const def = store.settings.defaultUsername
+  if (def) {
+    form.mode = def.mode
+    form.prefix = def.prefix ?? ''
+    form.template = def.template ?? ''
+  }
   await onProviderChange()
 })
 
@@ -259,7 +257,7 @@ async function create(): Promise<void> {
   if (currentMeta.value?.supportsPrefix) {
     const err = validateUsernameSpec(spec, form.count)
     if (err) {
-      ElMessage.warning(t(ERROR_KEYS[err.code], { detail: err.detail ?? '' }))
+      ElMessage.warning(t(usernameErrorKey(err.code), { detail: err.detail ?? '' }))
       return
     }
   }

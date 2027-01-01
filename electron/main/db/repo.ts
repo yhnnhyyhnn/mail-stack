@@ -1,5 +1,5 @@
 import { getDb } from './index'
-import type { Account, AppSettings, MailRow } from '@shared/types'
+import type { Account, AppSettings, MailRow, UsernameSpec } from '@shared/types'
 
 // ---------- accounts ----------
 
@@ -239,14 +239,31 @@ const DEFAULT_SETTINGS: AppSettings = {
   proxy: {},
   locale: 'zh-CN',
   theme: 'system',
-  accent: 'blue'
+  accent: 'blue',
+  defaultUsername: { mode: 'random' }
 }
+
+const USERNAME_MODES = ['random', 'sequence', 'template'] as const
 
 export function getSettings(): AppSettings {
   const rows = getDb().prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]
-  const s: AppSettings = { ...DEFAULT_SETTINGS, proxy: {} }
+  const s: AppSettings = { ...DEFAULT_SETTINGS, proxy: {}, defaultUsername: { mode: 'random' } }
   for (const { key, value } of rows) {
-    if (key === 'proxy') {
+    if (key === 'defaultUsername') {
+      // 容错解析：记录损坏或非法时退回默认随机策略
+      try {
+        const parsed = JSON.parse(value) as Partial<UsernameSpec>
+        if (parsed && USERNAME_MODES.includes(parsed.mode as never)) {
+          s.defaultUsername = {
+            mode: parsed.mode as UsernameSpec['mode'],
+            prefix: typeof parsed.prefix === 'string' ? parsed.prefix : undefined,
+            template: typeof parsed.template === 'string' ? parsed.template : undefined
+          }
+        }
+      } catch {
+        /* 忽略损坏记录 */
+      }
+    } else if (key === 'proxy') {
       s.proxy = JSON.parse(value)
     } else if (key === 'pollIntervalSec') {
       s.pollIntervalSec = Number(value) || DEFAULT_SETTINGS.pollIntervalSec
@@ -280,6 +297,9 @@ export async function setSettings(patch: Partial<AppSettings>): Promise<AppSetti
   if (patch.locale !== undefined) upsert.run('locale', patch.locale)
   if (patch.theme !== undefined) upsert.run('theme', patch.theme)
   if (patch.accent !== undefined) upsert.run('accent', patch.accent)
+  if (patch.defaultUsername !== undefined) {
+    upsert.run('defaultUsername', JSON.stringify(patch.defaultUsername))
+  }
   return getSettings()
 }
 

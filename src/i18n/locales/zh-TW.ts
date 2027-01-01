@@ -60,6 +60,7 @@ export default {
     preview: '預覽',
     previewMore: '…等共 {n} 個',
     previewEmpty: '填寫範本後即時預覽',
+    editDefaults: '在設定中修改預設策略',
     count: '數量',
     label: '備註',
     labelPh: '可選，例如：xx網站註冊用',
@@ -203,7 +204,10 @@ export default {
     proxyFail: '不通：{err} ({ms}ms)',
     exported: '已匯出',
     importSuccess: '匯入成功 {ok} 個，跳過 {skip} 個',
-    importFailed: '匯入失敗：{msg}'
+    importFailed: '匯入失敗：{msg}',
+    defaultUsername: '預設使用者名稱產生策略',
+    defaultUsernameHint: '批次註冊頁建立信箱時預設帶入此策略與參數（頁面上仍可臨時修改）。',
+    defaultUsernameReset: '恢復為隨機'
   },
   error: {
     timeout: '連線逾時，該站點可能需要代理才能存取',

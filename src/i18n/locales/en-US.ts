@@ -60,6 +60,7 @@ export default {
     preview: 'Preview',
     previewMore: '…and {n} more',
     previewEmpty: 'Fill in a template to see a live preview',
+    editDefaults: 'Change default rule in Settings',
     count: 'Count',
     label: 'Label',
     labelPh: 'Optional, e.g. for site X signup',
@@ -203,7 +204,10 @@ export default {
     proxyFail: 'Unreachable: {err} ({ms}ms)',
     exported: 'Exported',
     importSuccess: 'Imported {ok}, skipped {skip}',
-    importFailed: 'Import failed: {msg}'
+    importFailed: 'Import failed: {msg}',
+    defaultUsername: 'Default username generation',
+    defaultUsernameHint: 'Pre-filled on the Batch create page when creating mailboxes (still editable per session).',
+    defaultUsernameReset: 'Reset to random'
   },
   error: {
     timeout: 'Connection timed out. This site may require a proxy',
