@@ -14,9 +14,17 @@ const BASE = 'https://www.linshiyouxiang.net'
 const ID = 'linshiyouxiang'
 
 const PROXY_HINT = '（该站点在部分网络需代理：请开启代理软件或在设置中为该站点配置代理地址）'
+const RATE_LIMIT_MSG = '站点限流（429）：请求过于频繁，请稍后再试（可稍后重试或切换代理节点）'
+
+/** 站点限流（HTTP 429 / need_captcha）识别，并转为可读错误 */
+function isRateLimited(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e)
+  return /429|need_captcha|Too many requests/.test(msg)
+}
 
 /** 包装网络层错误，附代理提示 */
 function withHint(e: unknown): ProviderError {
+  if (isRateLimited(e)) return new ProviderError(RATE_LIMIT_MSG, ID)
   const msg = e instanceof Error ? e.message : String(e)
   if (/ERR_CONNECTION|ERR_TIMED_OUT|ERR_NAME|timed? ?out|ETIMEDOUT|ECONNREFUSED/i.test(msg)) {
     return new ProviderError(`${msg} ${PROXY_HINT}`, ID)
@@ -138,6 +146,9 @@ export class LinshiyouxiangProvider implements MailProvider {
       throw withHint(e)
     })
     const html = await res.text()
+    if (res.status === 429 || /need_captcha/.test(html)) {
+      throw new ProviderError(RATE_LIMIT_MSG, ID)
+    }
     const m1 = RE_TEMP_MAIL.exec(html)
     const m2 = RE_MAIL_CODE.exec(html)
     if (!m1 || !m2) {
@@ -158,18 +169,41 @@ export class LinshiyouxiangProvider implements MailProvider {
         'POST',
         { domain: target },
         { timeoutMs: 40000 }
-      )
+      ).catch((e: unknown) => {
+        throw withHint(e)
+      })
       const newEmail = r.email ?? r.temp_mail
       const newCode = r.mail_code ?? r.code
-      if (!newEmail || !newCode) {
+      if (newEmail && newCode) {
+        email = newEmail
+        mailCode = newCode
+      } else if (newEmail) {
+        // 站点换域成功时只返回新邮箱、不返回新 mailCode（旧 mailCode 对新邮箱无效），
+        // 需重新打开首页，从服务端注入的 HTML 里取与新邮箱配套的 mailCode
+        const retry = await pFetch(ID, `${BASE}/`, { timeoutMs: 40000 }).catch((e: unknown) => {
+          throw withHint(e)
+        })
+        const html2 = await retry.text()
+        if (retry.status === 429 || /need_captcha/.test(html2)) {
+          throw new ProviderError(RATE_LIMIT_MSG, ID)
+        }
+        const m3 = RE_TEMP_MAIL.exec(html2)
+        const m4 = RE_MAIL_CODE.exec(html2)
+        if (!m3 || !m4) {
+          throw new ProviderError('切换域名后无法从页面获取新邮箱凭证（可能被 Cloudflare 拦截）', ID)
+        }
+        email = m3[1]
+        mailCode = m4[1]
+        if (!email.endsWith(`@${target}`)) {
+          throw new ProviderError(`切换域名失败：期望 @${target}，实际返回 ${email}`, ID)
+        }
+      } else {
         // 响应结构未知/换域失败时必须报错，不能静默返回旧域名的邮箱
         throw new ProviderError(
           `切换域名失败：响应中缺少新邮箱凭证（${JSON.stringify(r).slice(0, 120)}）`,
           ID
         )
       }
-      email = newEmail
-      mailCode = newCode
     }
 
     return { address: email, credential: { email, mailCode } }
@@ -187,7 +221,9 @@ export class LinshiyouxiangProvider implements MailProvider {
       'POST',
       { email: c.email, code: c.mailCode },
       { timeoutMs: 40000 }
-    )
+    ).catch((e: unknown) => {
+      throw withHint(e)
+    })
     if (r.success === false) {
       throw new ProviderError('get-messages 返回失败（凭证可能已失效）', ID)
     }
@@ -204,7 +240,9 @@ export class LinshiyouxiangProvider implements MailProvider {
       'POST',
       { email: c.email, code: c.mailCode },
       { timeoutMs: 40000 }
-    )
+    ).catch((e: unknown) => {
+      throw withHint(e)
+    })
     const e = (r.emails ?? []).find((x) => String(x.id ?? x.mail_id ?? '') === remoteId)
     const body = ((e?.content ?? e?.body ?? e?.text ?? e?.message ?? e?.html ?? '') as string) || ''
     const html = /<[^>]+>/.test(body) ? body : `<pre>${escapeHtml(body)}</pre>`
